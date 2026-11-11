@@ -1,0 +1,6 @@
+NAME="@0k/vue-faceted-list"
+DESCRIPTION="Vue 3 list and table widget: nested grouping, filters with pills, sortable column headings and group headers that carry the columns' values."
+EMAIL="valentin.lab@kalysto.org"
+AUTHOR="Valentin Lab"
+AUTHOR_EMAIL="$AUTHOR <$EMAIL>"
+FILES="package.json package-lock.json"

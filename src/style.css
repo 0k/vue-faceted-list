@@ -1,0 +1,615 @@
+/*
+ * @0k/vue-faceted-list
+ *
+ * Every colour and size reads a `--vfl-*` custom property with a neutral fallback, so a host
+ * themes the list by setting those properties on any ancestor.  No property is defined here.
+ * Boxes are told apart by their background alone: nothing draws a 1px frame.
+ * Works on Chromium 91: no colour mixing function, container query, relational selector or nesting.
+ */
+
+.vfl {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+}
+.vfl *,
+.vfl-menu,
+.vfl-menu * {
+  box-sizing: border-box;
+}
+.vfl button,
+.vfl-menu button {
+  font: inherit;
+  color: inherit;
+}
+.vfl svg,
+.vfl-menu svg {
+  display: block;
+  flex: none;
+  width: var(--vfl-icon-size, 1.05em);
+  height: var(--vfl-icon-size, 1.05em);
+}
+
+/* ---- Toolbar: grouping left, filter builder right -------------------------------------- */
+
+.vfl-top {
+  background: var(--vfl-bg, #fff);
+}
+.vfl--sticky-toolbar .vfl-top {
+  position: sticky;
+  top: var(--vfl-sticky-top, 0px);
+  z-index: 3;
+}
+/* One line; when the open filter builder has no room beside the grouping control, it takes the next line. */
+.vfl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  min-height: var(--vfl-control-height, 1.9rem);
+  padding: var(--vfl-toolbar-padding, 0.15rem 0);
+}
+.vfl-toolbar-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vfl-grouping {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: var(--vfl-control-font-size, 0.85em);
+}
+.vfl-grouping-label {
+  color: var(--vfl-muted, #8a8f98);
+}
+.vfl-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 2px;
+  border-radius: var(--vfl-radius, 6px);
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+}
+.vfl-segment {
+  min-height: calc(var(--vfl-control-height, 1.9rem) - 4px);
+  padding: 0 0.6em;
+  border: 0;
+  border-radius: calc(var(--vfl-radius, 6px) - 2px);
+  background: none;
+  color: var(--vfl-muted, #8a8f98);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vfl .vfl-segment {
+  color: var(--vfl-muted, #8a8f98);
+}
+.vfl-segment:hover,
+.vfl-segment:focus-visible {
+  color: inherit;
+}
+.vfl .vfl-segment[aria-pressed="true"] {
+  background: var(--vfl-pressed-bg, rgba(128, 128, 128, 0.34));
+  color: inherit;
+}
+.vfl .vfl-segment--suspended[aria-pressed="true"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.vfl-segment sup {
+  margin-left: 0.25em;
+  font-size: 0.7em;
+  color: var(--vfl-muted, #8a8f98);
+}
+
+.vfl-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--vfl-control-height, 1.9rem);
+  height: var(--vfl-control-height, 1.9rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--vfl-radius, 6px);
+  background: none;
+  cursor: pointer;
+}
+.vfl .vfl-icon-button {
+  color: var(--vfl-muted, #8a8f98);
+}
+.vfl .vfl-icon-button:hover,
+.vfl .vfl-icon-button:focus-visible {
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+  color: inherit;
+}
+.vfl button:focus-visible,
+.vfl-row:focus-visible,
+.vfl-menu button:focus-visible {
+  outline: 2px solid var(--vfl-accent, #4a90e2);
+  outline-offset: -2px;
+}
+
+/* ---- Filter builder ----------------------------------------------------------------------- */
+
+.vfl-filter {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  max-width: 100%;
+}
+.vfl-filter--open {
+  flex: 0 1 var(--vfl-filter-width, 18rem);
+  min-width: 0;
+}
+.vfl-filter-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+  height: var(--vfl-control-height, 1.9rem);
+  padding: 0 0.45rem;
+  border-radius: var(--vfl-radius, 6px);
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+  font-size: var(--vfl-control-font-size, 0.85em);
+}
+/* The list hangs from the field: square the edge they share. */
+.vfl-filter--listing .vfl-filter-field {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.vfl-filter-kind {
+  flex: none;
+  max-width: 45%;
+  padding: 0.1rem 0.4rem;
+  border: 0;
+  border-radius: calc(var(--vfl-radius, 6px) - 2px);
+  background: var(--vfl-pressed-bg, rgba(128, 128, 128, 0.34));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vfl-filter-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.vfl-filter-input::placeholder {
+  color: var(--vfl-muted, #8a8f98);
+}
+.vfl-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: var(--vfl-menu-z, 20);
+  min-width: 100%;
+  max-height: min(60vh, 22rem);
+  padding: 0.25rem 0;
+  overflow-y: auto;
+  border-radius: 0 0 var(--vfl-radius, 6px) var(--vfl-radius, 6px);
+  /* An opaque surface, one tint above the page: the control tint laid over the page colour. */
+  background:
+    linear-gradient(var(--vfl-control-bg, rgba(128, 128, 128, 0.16)), var(--vfl-control-bg, rgba(128, 128, 128, 0.16))),
+    var(--vfl-menu-bg, var(--vfl-bg, #fff));
+  box-shadow: var(--vfl-menu-shadow, 0 6px 16px rgba(0, 0, 0, 0.3));
+  color: inherit;
+  font: inherit;
+  font-size: var(--vfl-control-font-size, 0.85em);
+  line-height: 1.3;
+}
+/* Moved out of the list (teleport): placed by its inline style. */
+.vfl-menu--moved {
+  position: fixed;
+  top: auto;
+  right: auto;
+  min-width: 0;
+}
+.vfl-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  cursor: pointer;
+}
+.vfl-menu-option--active {
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+}
+.vfl-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vfl-menu-count,
+.vfl-menu-chevron {
+  flex: none;
+  color: var(--vfl-muted, #8a8f98);
+  font-variant-numeric: tabular-nums;
+}
+.vfl-menu-current {
+  flex: none;
+  color: var(--vfl-accent, #4a90e2);
+}
+.vfl-menu-remove {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.75em;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.vfl-menu-remove:hover,
+.vfl-menu-remove:focus-visible {
+  opacity: 1;
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+}
+.vfl-menu-separator {
+  height: 1px;
+  margin: 0.3rem 0.6rem;
+  background: var(--vfl-rule, rgba(128, 128, 128, 0.35));
+}
+.vfl-menu-note {
+  padding: 0.4rem 0.6rem;
+  color: var(--vfl-muted, #8a8f98);
+  font-style: italic;
+}
+
+/* ---- Filter pills ------------------------------------------------------------------------- */
+
+.vfl-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: var(--vfl-pills-padding, 0.15rem 0 0.3rem);
+}
+.vfl-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1.6rem;
+  border-radius: 999px;
+  background: var(--vfl-pill-bg, rgba(128, 128, 128, 0.16));
+  color: var(--vfl-pill-color, inherit);
+  font-size: var(--vfl-pill-font-size, 0.8em);
+  line-height: 1;
+}
+.vfl-pill--text {
+  background: var(--vfl-pill-text-bg, rgba(74, 144, 226, 0.18));
+}
+.vfl-pill--editing {
+  outline: 2px solid var(--vfl-accent, #4a90e2);
+  outline-offset: 1px;
+}
+.vfl-pill-edit {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 1.6rem;
+  padding: 0 0.1rem 0 0.65rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.vfl-pill-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vfl-pill-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.8em;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.vfl-pill-remove:hover,
+.vfl-pill-remove:focus-visible {
+  opacity: 1;
+  background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
+}
+
+/* ---- Rows: one grid per row, every row with the same tracks -------------------------------- */
+
+.vfl-table {
+  min-width: 0;
+}
+.vfl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--vfl-columns, minmax(0, 1fr));
+  column-gap: var(--vfl-column-gap, 0.75rem);
+  align-items: center;
+  min-height: var(--vfl-row-height, 1.75rem);
+  padding: 0 var(--vfl-row-padding, 0.4rem);
+  /* The row's box (hover, open) is its ::before, drawn under the cells. */
+  isolation: isolate;
+}
+.vfl-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.vfl-cell--end {
+  justify-content: flex-end;
+  text-align: right;
+}
+.vfl-cell--center {
+  justify-content: center;
+  text-align: center;
+}
+/* The first column takes the indent of the row's depth, and the columns moved under it. */
+.vfl-cell--main {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  padding-left: calc(var(--vfl-depth, 0) * var(--vfl-indent, 18px));
+}
+/* The first heading also holds the headings of the columns moved under it: they wrap rather than hide. */
+.vfl-heading.vfl-cell--main {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0 0.35rem;
+  padding-left: 0;
+}
+.vfl-main {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.vfl-under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  min-width: 0;
+  color: var(--vfl-muted, #8a8f98);
+  font-size: 0.85em;
+}
+.vfl-under-item {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.vfl-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A row built freely by the page spans every column. */
+.vfl-row-free {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* ---- Column headings: the sort control; they stay visible while the list scrolls ---------- */
+
+.vfl-headings {
+  position: sticky;
+  top: calc(var(--vfl-sticky-top, 0px) + var(--vfl-top-height, 0px));
+  z-index: 2;
+  background: var(--vfl-bg, #fff);
+  font-size: var(--vfl-heading-font-size, 0.75em);
+  letter-spacing: var(--vfl-heading-spacing, 0.04em);
+  text-transform: var(--vfl-heading-transform, uppercase);
+  white-space: nowrap;
+}
+.vfl-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+/* Headings are muted; the one the list is sorted by, and the hovered one, take the list's own colour. */
+.vfl-sort-label,
+.vfl-heading-text,
+.vfl-heading-separator {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--vfl-muted, #8a8f98);
+}
+.vfl-sort:hover .vfl-sort-label,
+.vfl-sort--active .vfl-sort-label {
+  color: var(--vfl-heading-active, inherit);
+}
+.vfl .vfl-sort-arrow {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--vfl-accent, #4a90e2);
+}
+
+/* ---- Group headers: fold control, name, rule, Show only, then the columns' values --------- */
+
+.vfl-group {
+  cursor: pointer;
+}
+.vfl-group--static {
+  cursor: default;
+  min-height: var(--vfl-static-height, 1.25rem);
+  color: var(--vfl-muted, #8a8f98);
+  font-size: 0.9em;
+}
+.vfl-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.vfl-group .vfl-icon-button {
+  width: var(--vfl-row-control, 1.5rem);
+  height: var(--vfl-row-control, 1.5rem);
+}
+.vfl-group-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--vfl-group-weight, 600);
+}
+.vfl-group--static .vfl-group-name {
+  font-weight: inherit;
+}
+/* What follows the name gives way first: the name is cut last. */
+.vfl-group-meta {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.vfl-rule {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1px;
+  background: var(--vfl-rule, rgba(128, 128, 128, 0.35));
+}
+
+/* ---- Item rows and their detail ------------------------------------------------------------ */
+
+.vfl-item {
+  cursor: default;
+}
+.vfl-item[aria-expanded] {
+  cursor: pointer;
+}
+/* The row's own box starts at its indent: its detail opens at the same width. */
+.vfl-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: calc(var(--vfl-depth, 0) * var(--vfl-indent, 18px));
+  z-index: -1;
+  border-radius: var(--vfl-radius, 6px);
+  background: var(--vfl-row-bg, transparent);
+}
+.vfl-item:hover::before,
+.vfl-item.vfl-row--active::before {
+  background: var(--vfl-row-hover-bg, rgba(128, 128, 128, 0.1));
+}
+.vfl-item--open::before,
+.vfl-item--open:hover::before {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--vfl-row-open-bg, rgba(128, 128, 128, 0.16));
+}
+.vfl-detail-row {
+  display: block;
+  padding-left: calc(var(--vfl-depth, 0) * var(--vfl-indent, 18px));
+}
+.vfl-detail {
+  min-width: 0;
+  /* A detail wider than its row scrolls inside it, and leaves the list's width alone. */
+  overflow-x: auto;
+  padding: var(--vfl-detail-padding, 0.5rem 0.75rem);
+  border-radius: 0 0 var(--vfl-radius, 6px) var(--vfl-radius, 6px);
+  background: var(--vfl-detail-bg, rgba(128, 128, 128, 0.08));
+}
+.vfl-empty {
+  margin: 0;
+  padding: 0.6rem var(--vfl-row-padding, 0.4rem);
+  color: var(--vfl-muted, #8a8f98);
+}
+
+/* ---- Tick box: `<input type="checkbox" class="vfl-check">`, drawn here so it looks the same in every engine ---- */
+
+.vfl-check {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: var(--vfl-check-size, 1rem);
+  height: var(--vfl-check-size, 1rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--vfl-radius, 6px) / 2);
+  background-color: var(--vfl-check-bg, rgba(128, 128, 128, 0.34));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  cursor: pointer;
+}
+.vfl-check:checked {
+  background-color: var(--vfl-accent, #4a90e2);
+  background-image: var(--vfl-check-mark, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"));
+}
+.vfl-check:focus-visible {
+  outline: 2px solid var(--vfl-accent, #4a90e2);
+  outline-offset: 2px;
+}
+.vfl-check:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- Bars: every bar of a column shares the column's scale --------------------------------- */
+
+.vfl-bar {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 1.5rem;
+  height: var(--vfl-bar-height, 0.45rem);
+  border-radius: 999px;
+  background: var(--vfl-bar-track, rgba(128, 128, 128, 0.2));
+  overflow: hidden;
+}
+.vfl-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--vfl-bar-fill, var(--vfl-accent, #4a90e2));
+}
+.vfl-bar--mark .vfl-bar-fill {
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 0;
+}

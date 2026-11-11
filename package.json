@@ -1,0 +1,72 @@
+{
+  "name": "@0k/vue-faceted-list",
+  "version": "%%version%%",
+  "description": "Vue 3 list and table widget: nested grouping, filters with pills, sortable column headings and group headers that carry the columns' values.",
+  "keywords": [
+    "vue",
+    "vue3",
+    "list",
+    "table",
+    "grouping",
+    "filter",
+    "sort",
+    "faceted",
+    "headless"
+  ],
+  "author": "Valentin Lab <valentin.lab@kalysto.org>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0k/vue-faceted-list.git"
+  },
+  "homepage": "https://github.com/0k/vue-faceted-list",
+  "bugs": {
+    "url": "https://github.com/0k/vue-faceted-list/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "scripts": {
+    "test": "vitest run --bail 1",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "node scripts/build.mjs clean && vue-tsc -p tsconfig.build.json && vite build && node scripts/build.mjs finish",
+    "prepare": "npm run build",
+    "test:package": "node test/package-artifacts.mjs",
+    "check:chrome91": "node scripts/check-chrome91.mjs",
+    "site": "npm run build && vite --config site/vite.config.ts --host 127.0.0.1",
+    "site:build": "vue-tsc --noEmit -p site/tsconfig.json && vite build --config site/vite.config.ts",
+    "test:browser": "python3 test/browser.py",
+    "check": "npm run test && npm run typecheck && npm run build && npm run test:package && npm run site:build && npm run check:chrome91 && npm run test:browser"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.5",
+    "@vitejs/plugin-vue": "5.2.4",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "25.0.1",
+    "typescript": "5.7.3",
+    "vite": "6.4.5",
+    "vitest": "5.0.3",
+    "vue": "3.5.43",
+    "vue-tsc": "2.2.12"
+  }
+}
