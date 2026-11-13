@@ -22,8 +22,8 @@ export interface FacetedListOptions<T> {
   initial?: { grouping?: readonly string[]; filters?: readonly FilterInput[]; sort?: Sort | null };
   /** Whether groups start open (default) or folded; a function decides per group. */
   startOpen?: boolean | ((group: GroupRow<T>) => boolean);
-  /** Do not draw a group that holds a single item: show the item in its place, at the group's level. */
-  mergeSingles?: boolean;
+  /** Merge single-item groups of every key (`true`), or only the named keys. */
+  mergeSingles?: ListDefinition<T>["mergeSingles"];
   /** Rewordings or translations of the widget's strings. */
   labels?: Partial<FacetedListLabels>;
 }
@@ -113,7 +113,7 @@ export function useFacetedList<T>(options: FacetedListOptions<T>): FacetedListMo
     const list: ListDefinition<T> = {
       id: options.id, facets: toValue(options.facets), columns: toValue(options.columns),
       ...(options.searchText ? { searchText: options.searchText } : {}),
-      ...(options.mergeSingles ? { mergeSingles: true } : {}),
+      ...(options.mergeSingles !== undefined ? { mergeSingles: options.mergeSingles } : {}),
     };
     checkDefinition(list);
     return list;

@@ -150,7 +150,7 @@ be destructured and used without the components.
 | ~searchText~ | ~(item) => string~ | What a text filter searches. Default: the key values and the text columns |
 | ~initial~ | ~{ grouping?, filters?, sort? }~ | The view the list starts with |
 | ~startOpen~ | ~boolean~ or ~(group) => boolean~ | Whether groups start open (default) or folded |
-| ~mergeSingles~ | ~boolean~ | Do not draw a group that holds a single item: show the item in its place, at the group's level (see [[*Single-item groups][Single-item groups]]) |
+| ~mergeSingles~ | ~boolean~ or ~readonly string[]~ | ~true~ merges every single-item group; an array merges only groups of the named keys. Default: ~false~ (see [[*Single-item groups][Single-item groups]]) |
 | ~labels~ | ~Partial<FacetedListLabels>~ | Rewordings or translations |
 
 A definition the list cannot work with (two keys or two columns of the
@@ -227,6 +227,10 @@ With ~mergeSingles: true~, a group that holds exactly one item gets no
 header. Its item is listed where the header would have been, at the
 group's level, and nested groups holding that same single item are
 merged with it.
+
+Use ~mergeSingles: ["line"]~ to merge singleton product lines while
+keeping their provider and family headers. Unlisted keys retain their
+headers, even below a merged key. An empty array merges nothing.
 
 - The merged keys are *not* in the row's ~stated~: the row has to say
   them. A cell written with ~stated~ does so without further work (a row

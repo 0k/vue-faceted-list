@@ -100,8 +100,8 @@ export interface ListDefinition<T> {
   columns: readonly Column<T>[];
   /** Everything a text filter may find in an item.  Default: its key values and its text columns. */
   searchText?: (item: T) => string;
-  /** A group holding a single item is not drawn: the item takes its place, at the group's level. */
-  mergeSingles?: boolean;
+  /** Merge single-item groups of every key (`true`), or only the named keys. */
+  mergeSingles?: boolean | readonly string[];
 }
 
 /** What the user chose; plain data, safe to store or to put in a URL. */
@@ -432,12 +432,13 @@ function buildRows<T>(
     return merged;
   }
 
-  function level(members: readonly T[], depth: number, path: readonly string[], above: Stated, parent: string | null): void {
+  function level(members: readonly T[], depth: number, path: readonly string[], above: Stated, parent: string | null,
+    visualDepth = depth, inheritedMerged: readonly MergedGroup<T>[] = NO_MERGED): void {
     const key = active[depth];
     if (key === undefined) {
       for (const item of members) {
         const itemId = list.id(item);
-        rows.push({ kind: "item", id: JSON.stringify([...path, itemId]), parent, depth, itemId, item, stated: above, merged: NO_MERGED });
+        rows.push({ kind: "item", id: JSON.stringify([...path, itemId]), parent, depth: visualDepth, itemId, item, stated: above, merged: inheritedMerged });
       }
       return;
     }
@@ -456,23 +457,30 @@ function buildRows<T>(
     for (const bucket of orderGroups(facet, buckets)) {
       const groupPath = [...path, key, bucket.value];
       const only = bucket.items[0];
-      if (list.mergeSingles && bucket.items.length === 1 && only !== undefined) {
+      const canMerge = list.mergeSingles === true || (Array.isArray(list.mergeSingles) && list.mergeSingles.includes(key));
+      if (canMerge && bucket.items.length === 1 && only !== undefined) {
+        const allBelowMerge = list.mergeSingles === true || active.slice(depth + 1).every(next => Array.isArray(list.mergeSingles) && list.mergeSingles.includes(next));
+        if (!allBelowMerge) {
+          level(bucket.items, depth + 1, groupPath, above, parent, visualDepth,
+            [...inheritedMerged, { facet, value: bucket.value, label: bucket.label }]);
+          continue;
+        }
         // One item: its row stands where the header would have, and says itself what the header would have said.
         const itemId = list.id(only);
-        const merged = mergedInto(only, depth, { facet, value: bucket.value, label: bucket.label }, above);
-        rows.push({ kind: "item", id: JSON.stringify([...groupPath, itemId]), parent, depth, itemId, item: only, stated: above, merged });
+        const merged = [...inheritedMerged, ...mergedInto(only, depth, { facet, value: bucket.value, label: bucket.label }, above)];
+        rows.push({ kind: "item", id: JSON.stringify([...groupPath, itemId]), parent, depth: visualDepth, itemId, item: only, stated: above, merged });
         continue;
       }
       const below = new Map(above);
       below.set(key, bucket.value);
       stateImplied(list, below, key, bucket.items[0]);
       const group: GroupRow<T> = {
-        kind: "group", id: groupId(groupPath), parent, depth, facet, value: bucket.value, label: bucket.label,
+        kind: "group", id: groupId(groupPath), parent, depth: visualDepth, facet, value: bucket.value, label: bucket.label,
         items: bucket.items, open: false, stated: below, values: groupValues(list, bucket.items),
       };
       group.open = isOpen(group);
       rows.push(group);
-      if (group.open) level(bucket.items, depth + 1, groupPath, below, group.id);
+      if (group.open) level(bucket.items, depth + 1, groupPath, below, group.id, visualDepth + 1, inheritedMerged);
     }
   }
 

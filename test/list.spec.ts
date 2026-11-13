@@ -223,6 +223,12 @@ describe("a row's detail", () => {
 });
 
 describe("merged single-item groups", () => {
+  it("passes selected singleton keys through without merging other keys", () => {
+    const list = partsList({ items: parts.slice(0, 1), initial: { grouping: ["type", "prov"] }, mergeSingles: ["prov"] });
+    expect(outline(list.rows.value)).toEqual(["[Harness]", "  core"]);
+    expect(item(list.rows.value, "core").merged.map(group => group.facet.key)).toEqual(["prov"]);
+  });
+
   it("are merged when the list asks for it", () => {
     const list = partsList({ initial: { grouping: ["type"] }, mergeSingles: true });
     expect(outline(list.rows.value)).toEqual(["core", "env", "[Files]", "  rules", "  local", "  notes", "search"]);

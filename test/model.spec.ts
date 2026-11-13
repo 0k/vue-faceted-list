@@ -112,6 +112,26 @@ describe("merging single-item groups, when the list asks for it", () => {
   it("is off unless asked: a single-item group keeps its header", () => {
     expect(outline(view(partList, parts, { grouping: ["type"] }).rows).slice(0, 2)).toEqual(["[Harness]", "  core"]);
   });
+
+  it("merges only named keys and keeps singleton enclosing headers", () => {
+    const rows = view({ ...partList, mergeSingles: ["prov"] }, parts.slice(0, 1), { grouping: ["type", "prov"] }).rows;
+    expect(outline(rows)).toEqual(["[Harness]", "  core"]);
+    expect([...item(rows, "core").stated]).toEqual([["type", "Harness"]]);
+    expect(item(rows, "core").merged.map(group => group.facet.key)).toEqual(["prov"]);
+  });
+
+  it("does not swallow an unselected nested key when an outer key merges", () => {
+    const rows = view({ ...partList, mergeSingles: ["type"] }, parts.slice(0, 1), { grouping: ["type", "prov"] }).rows;
+    expect(outline(rows)).toEqual(["[Built-in]", "  core"]);
+    expect([...item(rows, "core").stated]).toEqual([["prov", "Built-in"]]);
+    expect(item(rows, "core").merged.map(group => group.facet.key)).toEqual(["type"]);
+  });
+
+  it("an empty key array merges nothing, while naming every key matches true", () => {
+    const grouping = ["type", "prov"];
+    expect(view({ ...partList, mergeSingles: [] }, parts, { grouping })).toEqual(view(partList, parts, { grouping }));
+    expect(view({ ...partList, mergeSingles: grouping }, parts, { grouping }).rows).toEqual(view(merging, parts, { grouping }).rows);
+  });
 });
 
 describe("a grouping key whose value a filter fixes", () => {
