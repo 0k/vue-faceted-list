@@ -398,6 +398,7 @@ draws a 1px frame.
 | ~--vfl-control-font-size~ | ~0.85em~ | Text of the toolbar controls and of the builder's list |
 | ~--vfl-toolbar-padding~ | ~0.15rem 0~ | |
 | ~--vfl-icon-size~ | ~1.05em~ | |
+| ~--vfl-touch-target~ | ~0px~ | Size of the transparent touch area around the toolbar, pill, heading and group-header controls (set ~44px~ on a touch screen); a group header's controls widen only |
 | ~--vfl-radius~ | ~6px~ | Corner radius of controls, rows and detail |
 | ~--vfl-filter-width~ | ~18rem~ | Width of the open filter builder |
 | ~--vfl-menu-bg~ | ~--vfl-bg~ | Surface of the builder's list, under a control tint |
@@ -410,6 +411,7 @@ draws a 1px frame.
 | ~--vfl-sticky-top~ | ~0px~ | Where the headings stick: the height of your own sticky block above the list |
 | ~--vfl-column-gap~ | ~0.75rem~ | |
 | ~--vfl-row-height~ | ~1.75rem~ | Minimum height of a row |
+| ~--vfl-group-height~, ~--vfl-headings-height~ | ~--vfl-row-height~ | Minimum height of a group header, of the column headings |
 | ~--vfl-row-padding~ | ~0.4rem~ | Left and right padding of every row |
 | ~--vfl-indent~ | ~18px~ | Indent per nesting level |
 | ~--vfl-row-bg~, ~--vfl-row-hover-bg~, ~--vfl-row-open-bg~ | none, grey tints | A row's own box |

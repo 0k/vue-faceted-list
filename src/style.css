@@ -130,6 +130,39 @@
   background: var(--vfl-control-bg, rgba(128, 128, 128, 0.16));
   color: inherit;
 }
+/* Touch area: a host on a touch screen sets --vfl-touch-target (44px, say) to make these controls
+   easier to hit without drawing them larger. The area is transparent and centred on the control. */
+.vfl-toolbar button,
+.vfl-pills button,
+.vfl-headings button,
+.vfl-group button {
+  position: relative;
+}
+.vfl-toolbar button::after,
+.vfl-pills button::after,
+.vfl-headings button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--vfl-touch-target, 0px));
+  height: max(100%, var(--vfl-touch-target, 0px));
+  transform: translate(-50%, -50%);
+}
+/* A group header is a row among rows: its controls widen only, never into the next header. */
+.vfl-group button::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, var(--vfl-touch-target, 0px));
+  height: 100%;
+  transform: translateX(-50%);
+}
+/* The builder's list stacks its options: overlapping areas would send a tap to the next one. */
+.vfl-menu button::after {
+  content: none;
+}
 .vfl button:focus-visible,
 .vfl-row:focus-visible,
 .vfl-menu button:focus-visible {
@@ -420,6 +453,7 @@
 /* ---- Column headings: the sort control; they stay visible while the list scrolls ---------- */
 
 .vfl-headings {
+  min-height: var(--vfl-headings-height, var(--vfl-row-height, 1.75rem));
   position: sticky;
   top: calc(var(--vfl-sticky-top, 0px) + var(--vfl-top-height, 0px));
   z-index: 2;
@@ -464,6 +498,7 @@
 /* ---- Group headers: fold control, name, rule, Show only, then the columns' values --------- */
 
 .vfl-group {
+  min-height: var(--vfl-group-height, var(--vfl-row-height, 1.75rem));
   cursor: pointer;
 }
 .vfl-group--static {
