@@ -273,6 +273,7 @@ The whole list.
 | ~navigation~ | ~rows~ | ~external~: an outside field drives the highlighted row (see [[*A picker][A picker]]) |
 | ~sticky-toolbar~ | ~false~ | Keep the toolbar and pills visible with the headings |
 | ~menu-teleport~ | | Selector or element to move the filter builder's list to, when an ancestor would clip it. Set the ~--vfl-*~ properties there too |
+| ~row-class~ | | ~(item, row) => classes~: classes for one item's row and for the detail under it, to mark a row (in use, disabled). Set ~--vfl-row-bg~, ~--vfl-row-hover-bg~, ~--vfl-row-open-bg~ and ~--vfl-detail-bg~ on that class to give the row and its detail their own box |
 
 Event: ~activate(item, row)~ when a row is clicked or activated with
 Enter.

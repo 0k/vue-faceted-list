@@ -323,6 +323,16 @@ describe("rows and their detail", () => {
     expect(activate.mock.calls.map(call => (call[0] as Part).id)).toEqual(["env"]);
   });
 
+  it("give a row, and the detail under it, the classes the page asks for", async () => {
+    const wrapper = mountList(partsList(), { rowClass: (part: Part) => part.id === "env" ? "in-use" : undefined }, detail);
+    expect(wrapper.findAll(".vfl-item.in-use").map(node => node.attributes("data-row"))).toEqual(["env"]);
+    await wrapper.get('[data-row="env"]').trigger("click");
+    expect(wrapper.get(".vfl-detail-row").classes()).toContain("in-use");
+    await wrapper.get('[data-row="rules"]').trigger("click");
+    expect(wrapper.get(".vfl-detail-row").classes()).not.toContain("in-use");
+    expect(wrapper.get('[data-row="rules"]').classes()).toEqual(expect.arrayContaining(["vfl-row", "vfl-item", "vfl-item--open"]));
+  });
+
   it("let the page build the whole row", () => {
     const wrapper = mountList(partsList(), {}, { row: scope => h("div", { class: "own" }, (scope.item as Part).name.toUpperCase()) });
     expect(texts(wrapper, ".own")[0]).toBe("CORE PROMPT");

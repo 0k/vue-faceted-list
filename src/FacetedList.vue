@@ -34,6 +34,8 @@ const props = withDefaults(defineProps<{
   stickyToolbar?: boolean;
   /** Where to move the filter builder's list when an ancestor would clip it. */
   menuTeleport?: string | HTMLElement | null;
+  /** Classes for one item's row and for the detail under it: the page marks a row (in use, disabled) and themes it there. */
+  rowClass?: (item: T, row: ItemRow<T>) => string | readonly string[] | Record<string, boolean> | undefined;
 }>(), { toolbar: true, headings: true, groupHeaders: "fold", navigation: "rows", stickyToolbar: false, menuTeleport: null });
 
 const emit = defineEmits<{
@@ -302,7 +304,7 @@ defineExpose({ moveActive, highlightFirst, activateActive, activeDescendant, scr
           <div
             :id="domId(index)"
             class="vfl-row vfl-item"
-            :class="{ 'vfl-item--open': list.openRowId.value === row.id, 'vfl-row--active': activeRow?.id === row.id }"
+            :class="[{ 'vfl-item--open': list.openRowId.value === row.id, 'vfl-row--active': activeRow?.id === row.id }, rowClass?.(row.item, row)]"
             :role="roles.row"
             :aria-level="external ? undefined : row.depth + 1"
             :aria-expanded="hasDetail && !external ? list.openRowId.value === row.id : undefined"
@@ -347,7 +349,7 @@ defineExpose({ moveActive, highlightFirst, activateActive, activeDescendant, scr
               </div>
             </slot>
           </div>
-          <div v-if="hasDetail && list.openRowId.value === row.id" class="vfl-detail-row" :role="external ? undefined : 'row'" :style="{ '--vfl-depth': row.depth }">
+          <div v-if="hasDetail && list.openRowId.value === row.id" class="vfl-detail-row" :class="rowClass?.(row.item, row)" :role="external ? undefined : 'row'" :style="{ '--vfl-depth': row.depth }">
             <div class="vfl-detail" :role="roles.cell">
               <slot name="detail" v-bind="rowScope(row)"></slot>
             </div>
