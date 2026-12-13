@@ -1,6 +1,6 @@
 {
   "name": "@0k/vue-faceted-list",
-  "version": "%%version%%",
+  "version": "0.1.0",
   "description": "Vue 3 list and table widget: nested grouping, filters with pills, sortable column headings and group headers that carry the columns' values.",
   "keywords": [
     "vue",
