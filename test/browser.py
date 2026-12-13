@@ -429,6 +429,40 @@ def check_narrow(page: Page, base: str) -> None:
     assert_columns_aligned(page, "models back at full width")
 
 
+def check_resizing(page: Page, base: str) -> None:
+    """A dragged border follows the pointer: the left column gains what the right one gives; the view keeps it."""
+    open_example(page, base, "example=tasks&group=&filters=")
+    assert page.locator(".vfl-resize").count() == page.locator(".vfl-heading").count() - 1
+    before = column_edges(page, ".vfl-headings")
+    sort_before = page.get_attribute('[role=columnheader][data-column="customer"]', "aria-sort")
+    handle = box(page, '.vfl-resize[data-resize="customer"]')
+    x, y = handle["left"] + handle["width"] / 2, handle["top"] + handle["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 20, y)
+    page.mouse.move(x + 40, y)
+    page.mouse.up()
+    after = column_edges(page, ".vfl-headings")
+    near(after["customer"][1] - after["customer"][0], before["customer"][1] - before["customer"][0] + 40, "the dragged column grew with the pointer")
+    near(after["date"][1] - after["date"][0], before["date"][1] - before["date"][0] - 40, "its right neighbour gave the same width")
+    for key in ("task", "state", "sheet", "notes", "hours"):
+        near(after[key][0], before[key][0], f"{key} did not move")
+    assert page.get_attribute('[role=columnheader][data-column="customer"]', "aria-sort") == sort_before, "a drag does not sort"
+    assert_columns_aligned(page, "after a resize")
+    assert "widths=" in page.url, f"the widths are in the view's state: {page.url}"
+    page.reload(wait_until="networkidle")
+    page.wait_for_selector(".vfl-item")
+    kept = column_edges(page, ".vfl-headings")
+    near(kept["customer"][1] - kept["customer"][0], after["customer"][1] - after["customer"][0], "the width survives a reload")
+    page.dblclick('.vfl-resize[data-resize="customer"]')
+    reset = column_edges(page, ".vfl-headings")
+    near(reset["customer"][1] - reset["customer"][0], before["customer"][1] - before["customer"][0], "a double click restores the declared width")
+    page.focus('.vfl-resize[data-resize="state"]')
+    page.keyboard.press("ArrowRight")
+    keyed = column_edges(page, ".vfl-headings")
+    near(keyed["state"][1] - keyed["state"][0], reset["state"][1] - reset["state"][0] + 8, "Right moves a focused border by 8 pixels")
+
+
 def check_keyboard(page: Page, base: str) -> None:
     """Up and Down move between rows; Left and Right fold; a picker's headers are skipped."""
     open_example(page, base, "example=tasks")
@@ -527,7 +561,7 @@ def capture(page: Page, base: str) -> None:
 
 CHECKS = [
     check_layout_order, check_group_headers, check_header_span, check_merged_singles, check_checkbox, check_say_once, check_sorting, check_shared_scale, check_row_detail,
-    check_sticky_headings, check_filter_builder, check_narrow, check_keyboard, check_reveal, check_theme_and_links,
+    check_sticky_headings, check_filter_builder, check_narrow, check_resizing, check_keyboard, check_reveal, check_theme_and_links,
 ]
 
 

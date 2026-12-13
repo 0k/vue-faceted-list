@@ -495,6 +495,44 @@
   color: var(--vfl-accent, #4a90e2);
 }
 
+/* ---- Column resizing: a handle on the border between two headings (``resizable``) ---------- */
+
+.vfl-heading {
+  position: relative;
+}
+/* Centred on the gap after its column, wider than the line it draws. */
+.vfl-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(-0.5 * var(--vfl-column-gap, 0.75rem) - 0.25rem);
+  width: 0.5rem;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+.vfl-resize::before {
+  content: "";
+  position: absolute;
+  top: 15%;
+  bottom: 15%;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--vfl-rule, rgba(128, 128, 128, 0.35));
+}
+.vfl-resize:hover::before,
+.vfl-resize:focus-visible::before,
+.vfl-resize--active::before {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--vfl-accent, #4a90e2);
+}
+.vfl-resize:focus-visible {
+  outline: none;
+}
+
 /* ---- Group headers: fold control, name, rule, Show only, then the columns' values --------- */
 
 .vfl-group {

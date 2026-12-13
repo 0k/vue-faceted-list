@@ -485,6 +485,16 @@ describe("narrow widths", () => {
     expect(small.template).toBe("minmax(0, 1fr) 2rem");
   });
 
+  it("gives a resized column its stored width in pixels, and tells which tracks flex", () => {
+    const layout = layoutColumns(partColumns, 900, { tokens: 90 });
+    expect(layout.template).toBe("minmax(0, 1fr) 6rem 90px");
+    expect(layout.columns.map(entry => [entry.column.key, entry.flexible])).toEqual([["name", true], ["prov", false], ["tokens", false]]);
+  });
+
+  it("ignores a stored width while the column is compact", () => {
+    expect(layoutColumns(narrowColumns, 400, { tokens: 90 }).template).toBe("minmax(0, 1fr) 2rem");
+  });
+
   it("lets a column choose its track from the width", () => {
     const sized = [partColumns[0]!, { ...partColumns[2]!, width: ({ width }: { width: number }) => width >= 700 ? "9rem" : "4rem" }];
     expect(layoutColumns(sized, 800).template).toBe("minmax(0, 1fr) 9rem");
@@ -630,5 +640,65 @@ describe("filter builder and pills", () => {
     document.querySelector<HTMLElement>(".vfl-menu-remove")!.click();
     await nextTick();
     expect(list.filters.value).toEqual([]);
+  });
+});
+
+describe("column resizing", () => {
+  /** A pointer event as the browser sends it; jsdom has no PointerEvent. */
+  function pointer(type: string, clientX: number): Event {
+    return Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 }), { pointerId: 7 });
+  }
+
+  it("is offered only when the page asks for it, on each border between two headings", () => {
+    expect(mountList(partsList()).find(".vfl-resize").exists()).toBe(false);
+    const wrapper = mountList(partsList(), { resizable: true });
+    const handles = wrapper.findAll(".vfl-resize");
+    expect(handles.map(handle => handle.attributes("data-resize"))).toEqual(["name", "prov"]);
+    expect(handles[0]!.attributes()).toMatchObject({ role: "separator", "aria-orientation": "vertical", tabindex: "0", "aria-label": "Resize Source" });
+    expect(handles[0]!.attributes("title")).toBe("Resize Source. Drag, or press Left and Right; double-click resets.");
+  });
+
+  it("moves the border with a drag, without sorting, and stops when the pointer is released", async () => {
+    measureAs(1000);
+    const list = partsList();
+    const wrapper = mountList(list, { resizable: true });
+    const handle = wrapper.get('[data-resize="prov"]').element;
+    handle.dispatchEvent(pointer("pointerdown", 500));
+    handle.dispatchEvent(pointer("pointermove", 530));
+    expect(list.widths.value).toEqual({ prov: 1030, tokens: 970 });
+    handle.dispatchEvent(pointer("pointermove", 480));
+    expect(list.widths.value).toEqual({ prov: 980, tokens: 1020 });
+    handle.dispatchEvent(pointer("pointerup", 480));
+    handle.dispatchEvent(pointer("pointermove", 600));
+    expect(list.widths.value).toEqual({ prov: 980, tokens: 1020 });
+    await nextTick();
+    expect((wrapper.get(".vfl").element as HTMLElement).style.getPropertyValue("--vfl-columns")).toBe("minmax(0, 1fr) 980px 1020px");
+    expect(list.sort.value).toBeNull();
+  });
+
+  it("lets the flexible first column take the movement of its border alone", () => {
+    measureAs(1000);
+    const list = partsList();
+    const wrapper = mountList(list, { resizable: true });
+    const handle = wrapper.get('[data-resize="name"]').element;
+    handle.dispatchEvent(pointer("pointerdown", 500));
+    handle.dispatchEvent(pointer("pointermove", 540));
+    expect(list.widths.value).toEqual({ prov: 960 });
+  });
+
+  it("moves a focused border with Left and Right, further with Shift, and resets it on a double click or Enter", async () => {
+    measureAs(1000);
+    const list = partsList();
+    const wrapper = mountList(list, { resizable: true });
+    const handle = wrapper.get('[data-resize="prov"]');
+    await handle.trigger("keydown", { key: "ArrowRight" });
+    expect(list.widths.value).toEqual({ prov: 1008, tokens: 992 });
+    await handle.trigger("keydown", { key: "ArrowLeft", shiftKey: true });
+    expect(list.widths.value).toEqual({ prov: 968, tokens: 1032 });
+    await handle.trigger("dblclick");
+    expect(list.widths.value).toEqual({});
+    list.setWidths({ prov: 90, tokens: 80, name: 300 });
+    await handle.trigger("keydown", { key: "Enter" });
+    expect(list.widths.value).toEqual({ name: 300 });
   });
 });

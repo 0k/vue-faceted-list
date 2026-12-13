@@ -279,10 +279,36 @@ describe("state to store and restore", () => {
   it("ignores what a restored state names and the list does not have", () => {
     const list = partsList();
     list.setState({ grouping: ["gone", "type"], filters: [{ id: "x", kind: "gone", values: ["y"] }], sort: { key: "gone", direction: "asc" } });
-    expect(list.state.value).toEqual({ grouping: ["type"], filters: [], sort: null });
+    expect(list.state.value).toEqual({ grouping: ["type"], filters: [], sort: null, widths: {} });
   });
 
   it("refuses a definition with a duplicate key", () => {
     expect(() => partsList({ facets: [...partFacets, partFacets[0]!] }).rows.value).toThrow(/type/);
+  });
+});
+
+describe("column widths", () => {
+  it("are part of the state: they start from the initial ones, add up, and are restored with it", () => {
+    const list = partsList({ initial: { widths: { tokens: 90 } } });
+    expect(list.widths.value).toEqual({ tokens: 90 });
+    list.setWidths({ prov: 120 });
+    expect(list.state.value.widths).toEqual({ tokens: 90, prov: 120 });
+    const other = partsList();
+    other.setState(JSON.parse(JSON.stringify(list.state.value)) as typeof list.state.value);
+    expect(other.widths.value).toEqual({ tokens: 90, prov: 120 });
+  });
+
+  it("return columns to their declared width, some or all", () => {
+    const list = partsList({ initial: { widths: { tokens: 90, prov: 120, name: 200 } } });
+    list.resetWidths(["tokens", "prov"]);
+    expect(list.widths.value).toEqual({ name: 200 });
+    list.resetWidths();
+    expect(list.widths.value).toEqual({});
+  });
+
+  it("keep no width for a column the list does not have", () => {
+    const list = partsList();
+    list.setWidths({ gone: 50, tokens: 70 });
+    expect(list.widths.value).toEqual({ tokens: 70 });
   });
 });

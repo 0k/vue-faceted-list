@@ -32,24 +32,38 @@ function decodeSort(text: string): Sort | null {
   return key && (direction === "asc" || direction === "desc") ? { key, direction } : null;
 }
 
-export const STATE_PARAMS = ["group", "filters", "sort"] as const;
+/** `state:96,customer:170`: column widths in pixels. */
+function encodeWidths(widths: ListState["widths"]): string {
+  return Object.entries(widths).map(([key, width]) => `${encodeURIComponent(key)}:${width}`).join(",");
+}
+function decodeWidths(text: string): Record<string, number> {
+  return Object.fromEntries(text.split(",").filter(Boolean).map(part => {
+    const colon = part.lastIndexOf(":");
+    return [decodeURIComponent(part.slice(0, colon)), Number(part.slice(colon + 1))];
+  }));
+}
+
+export const STATE_PARAMS = ["group", "filters", "sort", "widths"] as const;
 
 /**
- * Keeps a list's grouping, filters and sort in the page address, so a view can be linked.
- * A parameter present in the address wins over the example's defaults, even when empty.
+ * Keeps a list's grouping, filters, sort and column widths in the page address, so a view can be
+ * linked.  A parameter present in the address wins over the example's defaults, even when empty.
  */
 export function linkState<T>(list: FacetedListModel<T>): void {
   const group = readParam("group");
   const filters = readParam("filters");
   const sort = readParam("sort");
+  const widths = readParam("widths");
   list.setState({
     ...(group === null ? {} : { grouping: group.split(",").filter(Boolean) }),
     ...(filters === null ? {} : { filters: decodeFilters(filters) }),
     ...(sort === null ? {} : { sort: decodeSort(sort) }),
+    ...(widths === null ? {} : { widths: decodeWidths(widths) }),
   });
   watch(list.state, state => writeParams({
     group: state.grouping.join(","),
     filters: encodeFilters(state.filters),
     sort: state.sort ? `${state.sort.key}:${state.sort.direction}` : "",
+    widths: Object.keys(state.widths).length ? encodeWidths(state.widths) : null,
   }));
 }

@@ -37,6 +37,10 @@ export interface FacetedListLabels {
   sortBy: (column: string) => string;
   /** Hint of the heading the list is sorted by. */
   sortedBy: (column: string, direction: Direction) => string;
+  /** Spoken name of the handle on the border after a column. */
+  resizeColumn: (column: string) => string;
+  /** Hint of that handle, after its name. */
+  resizeHint: string;
   /** Shown when the filters keep nothing; `noun` names one item. */
   noMatch: (noun: string) => string;
   /** Shown when the list has no item at all. */
@@ -64,6 +68,8 @@ export const defaultLabels: Readonly<FacetedListLabels> = Object.freeze({
   showOnly: (group: string) => `Show only ${group}`,
   sortBy: (column: string) => `Sort by ${column}`,
   sortedBy: (column: string, direction: Direction) => `Sorted by ${column}, ${direction === "asc" ? "ascending" : "descending"}. Click to reverse.`,
+  resizeColumn: (column: string) => `Resize ${column}`,
+  resizeHint: "Drag, or press Left and Right; double-click resets.",
   noMatch: (noun: string) => `No ${noun} matches the filters.`,
   empty: "Nothing to show.",
 });

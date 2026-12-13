@@ -9,6 +9,8 @@ export interface LaidOutColumn<T> {
   compact: boolean;
   /** Its `grid-template-columns` track. */
   track: string;
+  /** The track flexes (`fr`): it takes what the other columns leave. */
+  flexible: boolean;
 }
 
 export interface ColumnLayout<T> {
@@ -29,14 +31,16 @@ export interface ListLayout<T> {
 }
 
 const MAIN_TRACK = "minmax(0, 1fr)";
+const FLEXIBLE = /\d\s*fr\b/;
 const COLUMN_TRACK = "6rem";
 const COMPACT_TRACK = "2rem";
 
 /**
  * Which columns keep a track at a list width, which move under the first one, and which
- * are compact.  A width of 0 means "not measured yet": nothing is narrowed.
+ * are compact.  A width of 0 means "not measured yet": nothing is narrowed.  A column the
+ * user resized (`widths`, in pixels) takes that width in its full form.
  */
-export function layoutColumns<T>(columns: readonly Column<T>[], width: number): ColumnLayout<T> {
+export function layoutColumns<T>(columns: readonly Column<T>[], width: number, widths: Readonly<Record<string, number>> = {}): ColumnLayout<T> {
   const narrowed = (column: Column<T>): boolean => column.narrow !== undefined && width > 0 && width < column.narrow.below;
   const laidOut: LaidOutColumn<T>[] = [];
   const under: Column<T>[] = [];
@@ -50,7 +54,9 @@ export function layoutColumns<T>(columns: readonly Column<T>[], width: number): 
     const compact = narrow && column.narrow!.as === "compact";
     // A fixed width is the full form's: the compact form takes the compact track unless a function says otherwise.
     const declared = typeof column.width === "function" ? column.width({ width, compact }) : compact ? undefined : column.width;
-    laidOut.push({ column, compact, track: declared ?? (isMain ? MAIN_TRACK : compact ? COMPACT_TRACK : COLUMN_TRACK) });
+    const chosen = compact ? undefined : widths[column.key];
+    const track = chosen !== undefined ? `${chosen}px` : declared ?? (isMain ? MAIN_TRACK : compact ? COMPACT_TRACK : COLUMN_TRACK);
+    laidOut.push({ column, compact, track, flexible: FLEXIBLE.test(track) });
   });
   return { columns: laidOut, under, template: laidOut.map(entry => entry.track).join(" ") };
 }
@@ -84,7 +90,7 @@ export function useListLayout<T>(list: MaybeRefOrGetter<FacetedListModel<T>>, el
     observer?.disconnect();
     observer = null;
   });
-  const layout = computed(() => layoutColumns(toValue(list).visibleColumns.value, width.value));
+  const layout = computed(() => layoutColumns(toValue(list).visibleColumns.value, width.value, toValue(list).widths.value));
   return {
     width,
     columns: computed(() => layout.value.columns),

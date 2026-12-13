@@ -18,8 +18,8 @@ export interface FacetedListOptions<T> {
   columns: MaybeRefOrGetter<readonly Column<T>[]>;
   /** Everything a text filter may find in an item.  Default: its key values and its text columns. */
   searchText?: (item: T) => string;
-  /** The grouping, filters and sort the list starts with. */
-  initial?: { grouping?: readonly string[]; filters?: readonly FilterInput[]; sort?: Sort | null };
+  /** The grouping, filters, sort and column widths the list starts with. */
+  initial?: { grouping?: readonly string[]; filters?: readonly FilterInput[]; sort?: Sort | null; widths?: Readonly<Record<string, number>> };
   /** Whether groups start open (default) or folded; a function decides per group. */
   startOpen?: boolean | ((group: GroupRow<T>) => boolean);
   /** Merge single-item groups of every key (`true`), or only the named keys. */
@@ -42,7 +42,9 @@ export interface FacetedListModel<T> {
   grouping: ShallowRef<string[]>;
   filters: ShallowRef<Filter[]>;
   sort: ShallowRef<Sort | null>;
-  /** The three above as plain data, to store or to put in a URL. */
+  /** Widths the user gave columns, in pixels, by column key. */
+  widths: ShallowRef<Readonly<Record<string, number>>>;
+  /** The four above as plain data, to store or to put in a URL. */
   state: ComputedRef<ListState>;
   /** Restores a stored state; what the list no longer has is dropped. */
   setState: (state: Partial<Omit<ListState, "filters">> & { filters?: readonly FilterInput[] }) => void;
@@ -79,6 +81,11 @@ export interface FacetedListModel<T> {
   /** Sorts by a column; the same column again reverses. */
   sortBy: (key: string) => void;
   directionOf: (key: string) => Direction | null;
+
+  /** Gives columns widths in pixels (see `resizeColumns`); other columns keep theirs. */
+  setWidths: (widths: Readonly<Record<string, number>>) => void;
+  /** Returns the named columns, or every column, to their declared width. */
+  resetWidths: (keys?: readonly string[]) => void;
 
   /** The items the filters keep. */
   filtered: ComputedRef<T[]>;
@@ -126,11 +133,13 @@ export function useFacetedList<T>(options: FacetedListOptions<T>): FacetedListMo
     grouping: [...(options.initial?.grouping ?? [])],
     filters: (options.initial?.filters ?? []).map(withId),
     sort: options.initial?.sort ?? null,
+    widths: { ...options.initial?.widths },
   });
   const grouping = shallowRef(initial.grouping);
   const filters = shallowRef(initial.filters);
   const sort = shallowRef(initial.sort);
-  const state = computed<ListState>(() => ({ grouping: grouping.value, filters: filters.value, sort: sort.value }));
+  const widths = shallowRef<Readonly<Record<string, number>>>(initial.widths);
+  const state = computed<ListState>(() => ({ grouping: grouping.value, filters: filters.value, sort: sort.value, widths: { ...widths.value } }));
 
   /** Groups whose fold differs from how they start. */
   const toggled = shallowRef<ReadonlySet<string>>(new Set());
@@ -142,11 +151,26 @@ export function useFacetedList<T>(options: FacetedListOptions<T>): FacetedListMo
     const clean = sanitizeState(definition.value, {
       grouping: next.grouping ?? grouping.value, sort: next.sort === undefined ? sort.value : next.sort,
       filters: next.filters ? next.filters.map(withId) : filters.value,
+      widths: next.widths ?? widths.value,
     });
     if (clean.grouping.join("\n") !== grouping.value.join("\n")) toggled.value = new Set();
     grouping.value = clean.grouping;
     filters.value = clean.filters;
     sort.value = clean.sort;
+    widths.value = clean.widths;
+  }
+
+  function setWidths(next: Readonly<Record<string, number>>): void {
+    widths.value = sanitizeState(definition.value, { widths: { ...widths.value, ...next } }).widths;
+  }
+  function resetWidths(keys?: readonly string[]): void {
+    if (!keys) {
+      widths.value = {};
+      return;
+    }
+    const kept = { ...widths.value };
+    for (const key of keys) delete kept[key];
+    widths.value = kept;
   }
 
   const groupingFacets = computed(() => definition.value.facets.filter(facet => facet.group !== false));
@@ -258,7 +282,7 @@ export function useFacetedList<T>(options: FacetedListOptions<T>): FacetedListMo
     facets: computed(() => definition.value.facets), columns: computed(() => definition.value.columns),
     groupingFacets, activeGrouping: computed(() => view.value.active), toggleGrouping, clearGrouping, isSuspended, rankOf,
     filterKinds: kinds, pills, setFilter, toggleFilterValue, removeFilter, clearFilters, showOnly, editingFilter,
-    sortBy, directionOf,
+    sortBy, directionOf, widths, setWidths, resetWidths,
     filtered: computed(() => view.value.filtered), noMatch: computed(() => items.value.length > 0 && view.value.filtered.length === 0),
     stated: computed(() => view.value.stated), visibleColumns: computed(() => view.value.columns), rows, scales,
     toggleGroup, setGroupOpen, openRowId, toggleRow, closeRow, reveal,

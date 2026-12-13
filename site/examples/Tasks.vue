@@ -60,9 +60,9 @@ const menuTeleport = readParam("menu") === "body" ? "body" : null;
   <section class="example" aria-label="Tasks to invoice">
     <p class="example-about">
       Time to invoice, {{ clock(TASKS.reduce((sum, task) => sum + hours(task), 0)) }} hours over {{ TASKS.length }} tasks. Invented sample data.
-      Group headers total the hours and the mismatches of their tasks.
+      Group headers total the hours and the mismatches of their tasks. Drag the border between two headings to resize the columns.
     </p>
-    <FacetedList :list="list" label="Tasks to invoice" noun="task" :menu-teleport="menuTeleport">
+    <FacetedList :list="list" label="Tasks to invoice" noun="task" :menu-teleport="menuTeleport" resizable>
       <template #cell-task="{ item }">
         <span class="vfl-text" :title="item.title">{{ item.title }}</span>
         <span class="ref">#{{ item.ref }}</span>

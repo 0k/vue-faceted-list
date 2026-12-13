@@ -1,11 +1,11 @@
 export { useFacetedList } from "./list.js";
 export type { FacetedListModel, FacetedListOptions, FilterInput, FilterPill } from "./list.js";
 export {
-  TEXT_KIND, checkDefinition, columnScale, computeView, facetValues, filterItems, filterKinds, filterLabel, filterStated, groupPathOf,
-  nextSort, sanitizeState, searchWords,
+  MIN_COLUMN_WIDTH, TEXT_KIND, checkDefinition, columnScale, computeView, facetValues, filterItems, filterKinds, filterLabel, filterStated,
+  groupPathOf, nextSort, resizeColumns, sanitizeState, searchWords,
 } from "./model.js";
 export type {
-  Aggregate, Column, ColumnContext, Direction, Facet, Filter, FilterKind, FilterOption, GroupRow, GroupValue, ItemRow, LabelContext,
+  Aggregate, Column, ColumnContext, ColumnSpan, Direction, Facet, Filter, FilterKind, FilterOption, GroupRow, GroupValue, ItemRow, LabelContext,
   ListDefinition, ListState, ListView, MergedGroup, Row, Scale, Sort, SortValue, Stated,
 } from "./model.js";
 export { cellText, groupText, headerSpan, layoutColumns, useListLayout } from "./layout.js";

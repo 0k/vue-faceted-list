@@ -49,6 +49,13 @@ draw their cells, rows, group values and row detail through slots.
   never the row click.
 - Narrow widths: secondary columns move under the main one or go
   compact; the headings stay; sorting by a moved column stays reachable.
+- Column widths, only when the page asks for it (`resizable`; user
+  decision, 2026-12-13): dragging the border between two headings moves
+  that border with the pointer; the column on its left gains what the one
+  on its right gives, so the other columns keep their width. A flexible
+  neighbour takes the movement alone when no other flexible column would
+  remain. Left and Right move a focused border; a double click or Enter
+  restores both columns' declared widths. Widths are part of the state.
 - An empty result says "No <thing> matches the filters."
 
 ## Rules

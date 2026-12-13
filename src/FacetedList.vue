@@ -36,7 +36,9 @@ const props = withDefaults(defineProps<{
   menuTeleport?: string | HTMLElement | null;
   /** Classes for one item's row and for the detail under it: the page marks a row (in use, disabled) and themes it there. */
   rowClass?: (item: T, row: ItemRow<T>) => string | readonly string[] | Record<string, boolean> | undefined;
-}>(), { toolbar: true, headings: true, groupHeaders: "fold", navigation: "rows", stickyToolbar: false, menuTeleport: null });
+  /** Let the user resize the columns by dragging the borders between headings; the widths are in the list's state. */
+  resizable?: boolean;
+}>(), { toolbar: true, headings: true, groupHeaders: "fold", navigation: "rows", stickyToolbar: false, menuTeleport: null, resizable: false });
 
 const emit = defineEmits<{
   /** A row was clicked, or activated with Enter. */
@@ -252,7 +254,7 @@ defineExpose({ moveActive, highlightFirst, activateActive, activeDescendant, scr
       <FacetedFilterPills :list="list" />
     </div>
     <div class="vfl-table" :role="roles.table" :aria-label="label">
-      <FacetedHeadings v-if="headings" :list="list" :layout="layout" :row-role="roles.header" :cell-role="roles.heading">
+      <FacetedHeadings v-if="headings" :list="list" :layout="layout" :row-role="roles.header" :cell-role="roles.heading" :resizable="resizable === true">
         <template v-for="name in headingSlots" :key="name" #[name]="scope">
           <slot :name="name" v-bind="scope"></slot>
         </template>

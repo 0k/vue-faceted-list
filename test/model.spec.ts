@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkDefinition, columnScale, computeView, filterKinds, filterLabel, groupPathOf, nextSort, sanitizeState,
+  MIN_COLUMN_WIDTH, checkDefinition, columnScale, computeView, filterKinds, filterLabel, groupPathOf, nextSort, resizeColumns, sanitizeState,
+  type ColumnSpan,
   type Filter, type ListDefinition, type ListState, type Row, type Sort,
 } from "../src/model.js";
 import { modelList, models, partList, parts, type Model, type Part } from "./fixtures.js";
@@ -9,7 +10,7 @@ const OPEN = (): boolean => true;
 const FOLDED = (): boolean => false;
 
 function state(partial: Partial<ListState> = {}): ListState {
-  return { grouping: [], filters: [], sort: null, ...partial };
+  return { grouping: [], filters: [], sort: null, widths: {}, ...partial };
 }
 function filter(kind: string, ...values: string[]): Filter {
   return { id: `${kind}:${values.join("+")}`, kind, values };
@@ -367,7 +368,7 @@ describe("definition and saved state", () => {
 
   it("drops from a saved state what the list no longer has", () => {
     const saved = { grouping: ["type", "gone", "type"], filters: [filter("gone", "x"), filter("type", "Files"), filter("type")], sort: { key: "gone", direction: "asc" as const } };
-    expect(sanitizeState(partList, saved)).toEqual({ grouping: ["type"], filters: [filter("type", "Files")], sort: null });
+    expect(sanitizeState(partList, saved)).toEqual({ grouping: ["type"], filters: [filter("type", "Files")], sort: null, widths: {} });
   });
 
   it("finds the groups enclosing an item, to unfold the way to it", () => {
@@ -377,5 +378,45 @@ describe("definition and saved state", () => {
     const ancestors = rows.filter(row => row.kind === "group" && local.id.startsWith(row.id.slice(0, -1)));
     expect(path).toEqual(ancestors.map(row => row.id));
     expect(path).toHaveLength(2);
+  });
+});
+
+describe("column widths", () => {
+  const span = (key: string, width: number, flexible = false): ColumnSpan => ({ key, width, flexible });
+
+  it("move the border with the pointer: the column on its left gains what the one on its right gives", () => {
+    const columns = [span("name", 300, true), span("a", 100), span("b", 80), span("c", 60)];
+    expect(resizeColumns(columns, 1, 30)).toEqual({ a: 130, b: 50 });
+    expect(resizeColumns(columns, 1, -30)).toEqual({ a: 70, b: 110 });
+    expect(resizeColumns(columns, 2, 12.4)).toEqual({ b: 92, c: 48 });
+  });
+
+  it("let the last flexible column take the movement alone, and keep it flexible", () => {
+    expect(resizeColumns([span("name", 300, true), span("a", 100), span("b", 80)], 0, 40)).toEqual({ a: 60 });
+    expect(resizeColumns([span("a", 100), span("b", 80), span("rest", 400, true)], 1, 25)).toEqual({ b: 105 });
+  });
+
+  it("fix a flexible neighbour while another flexible column remains to take the rest of the width", () => {
+    expect(resizeColumns([span("name", 300, true), span("a", 100), span("rest", 200, true)], 0, 40)).toEqual({ name: 340, a: 60 });
+  });
+
+  it("keep the right neighbour flexible when the two neighbours are the only flexible columns", () => {
+    expect(resizeColumns([span("a", 100), span("x", 200, true), span("y", 200, true)], 1, 50)).toEqual({ x: 250 });
+  });
+
+  it("keep both columns at least MIN_COLUMN_WIDTH wide", () => {
+    const columns = [span("name", 300, true), span("a", 100), span("b", 80)];
+    expect(resizeColumns(columns, 1, 500)).toEqual({ a: 180 - MIN_COLUMN_WIDTH, b: MIN_COLUMN_WIDTH });
+    expect(resizeColumns(columns, 1, -500)).toEqual({ a: MIN_COLUMN_WIDTH, b: 180 - MIN_COLUMN_WIDTH });
+    expect(resizeColumns(columns, 0, -500)).toEqual({ a: 400 - MIN_COLUMN_WIDTH });
+  });
+
+  it("refuse a border without a column on its right", () => {
+    expect(() => resizeColumns([span("a", 10), span("b", 10)], 1, 5)).toThrow(/no border 1/);
+  });
+
+  it("keep in a saved state only the widths of known columns, in whole pixels, no narrower than the minimum", () => {
+    const widths = { tokens: 81.6, gone: 90, name: Number.NaN, prov: 3, other: -4 };
+    expect(sanitizeState(partList, { widths }).widths).toEqual({ tokens: 82, prov: MIN_COLUMN_WIDTH });
   });
 });

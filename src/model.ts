@@ -110,6 +110,8 @@ export interface ListState {
   grouping: string[];
   filters: Filter[];
   sort: Sort | null;
+  /** Widths the user gave columns, in CSS pixels, by column key.  A column without one keeps its declared track. */
+  widths: Record<string, number>;
 }
 
 export type GroupValue =
@@ -582,5 +584,44 @@ export function sanitizeState<T>(list: ListDefinition<T>, state: Partial<ListSta
     .map(filter => ({ id: filter.id, kind: filter.kind, values: [...filter.values] }));
   const column = state.sort ? list.columns.find(candidate => candidate.key === state.sort!.key) : undefined;
   const sort = state.sort && column?.sort ? { key: state.sort.key, direction: state.sort.direction } : null;
-  return { grouping, filters, sort };
+  const columns = new Set(list.columns.map(candidate => candidate.key));
+  const widths: Record<string, number> = {};
+  for (const [key, width] of Object.entries(state.widths ?? {})) {
+    if (columns.has(key) && typeof width === "number" && Number.isFinite(width) && width > 0) widths[key] = Math.max(MIN_COLUMN_WIDTH, Math.round(width));
+  }
+  return { grouping, filters, sort, widths };
+}
+
+/** Narrowest a column gets when the user resizes it, in CSS pixels. */
+export const MIN_COLUMN_WIDTH = 24;
+
+/** A laid-out column as measured when a resize starts. */
+export interface ColumnSpan {
+  key: string;
+  /** Measured width, in CSS pixels. */
+  width: number;
+  /** Its track is flexible (`fr`): it takes what the other columns leave. */
+  flexible: boolean;
+}
+
+/**
+ * The widths to store after the border between column `border` and the next one moved by
+ * `delta` pixels.  The border follows the pointer: the column on its left gains what the one
+ * on its right gives, so the other columns keep their width.  A flexible neighbour stays
+ * flexible when no other flexible column would remain, and then takes the movement alone.
+ * Both neighbours stay at least `MIN_COLUMN_WIDTH` wide.
+ */
+export function resizeColumns(columns: readonly ColumnSpan[], border: number, delta: number): Record<string, number> {
+  const left = columns[border];
+  const right = columns[border + 1];
+  if (!left || !right) throw new Error(`faceted list: no border ${border}`);
+  const lowest = MIN_COLUMN_WIDTH - left.width;
+  const highest = right.width - MIN_COLUMN_WIDTH;
+  const moved = lowest > highest ? 0 : Math.min(Math.max(delta, lowest), highest);
+  const othersFlex = columns.some((column, index) => column.flexible && index !== border && index !== border + 1);
+  const keepsFlexing = othersFlex ? null : right.flexible ? right : left.flexible ? left : null;
+  const widths: Record<string, number> = {};
+  if (left !== keepsFlexing) widths[left.key] = Math.round(left.width + moved);
+  if (right !== keepsFlexing) widths[right.key] = Math.round(right.width - moved);
+  return widths;
 }

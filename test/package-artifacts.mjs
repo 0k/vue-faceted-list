@@ -76,8 +76,9 @@ try {
   const exported = JSON.parse(execFileSync(process.execPath, ["exports.mjs"], { cwd: consumer, encoding: "utf8" }));
   assert.deepEqual(exported, [
     "FacetedBar", "FacetedFilterMenu", "FacetedFilterPills", "FacetedGroupHeader", "FacetedGrouping", "FacetedHeadings", "FacetedList",
-    "TEXT_KIND", "cellText", "checkDefinition", "columnScale", "computeView", "defaultLabels", "facetValues", "filterItems", "filterKinds",
-    "filterLabel", "filterStated", "groupPathOf", "groupText", "headerSpan", "layoutColumns", "nextSort", "sanitizeState", "searchWords",
+    "MIN_COLUMN_WIDTH", "TEXT_KIND", "cellText", "checkDefinition", "columnScale", "computeView", "defaultLabels", "facetValues", "filterItems",
+    "filterKinds", "filterLabel", "filterStated", "groupPathOf", "groupText", "headerSpan", "layoutColumns", "nextSort", "resizeColumns",
+    "sanitizeState", "searchWords",
     "useFacetedList", "useListLayout",
   ]);
   const readme = readFileSync(join(root, "README.org"), "utf8");

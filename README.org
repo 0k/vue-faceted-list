@@ -61,6 +61,12 @@ The rules it applies:
   form below a width you choose. The headings stay and sorting by a
   moved column stays reachable. The list measures itself; it does not
   look at the window.
+- *Column widths*, when the list asks for it (~resizable~): dragging
+  the border between two headings moves that border with the pointer.
+  The column on its left gains what the one on its right gives, so the
+  other columns keep their width. Left and Right move a focused border;
+  a double click or Enter gives both columns back their declared width.
+  The widths are part of the list's state.
 
 [[https://raw.githubusercontent.com/0k/vue-faceted-list/master/doc/images/prompt-parts.png]]
 
@@ -148,7 +154,7 @@ be destructured and used without the components.
 | ~facets~ | ~Facet<T>[]~, a ref or a getter | The keys to group and filter by |
 | ~columns~ | ~Column<T>[]~, a ref or a getter | The columns |
 | ~searchText~ | ~(item) => string~ | What a text filter searches. Default: the key values and the text columns |
-| ~initial~ | ~{ grouping?, filters?, sort? }~ | The view the list starts with |
+| ~initial~ | ~{ grouping?, filters?, sort?, widths? }~ | The view the list starts with |
 | ~startOpen~ | ~boolean~ or ~(group) => boolean~ | Whether groups start open (default) or folded |
 | ~mergeSingles~ | ~boolean~ or ~readonly string[]~ | ~true~ merges every single-item group; an array merges only groups of the named keys. Default: ~false~ (see [[*Single-item groups][Single-item groups]]) |
 | ~labels~ | ~Partial<FacetedListLabels>~ | Rewordings or translations |
@@ -193,7 +199,7 @@ when the list is created.
 
 | Member | |
 |-
-| ~grouping~, ~filters~, ~sort~ | The chosen view (refs) |
+| ~grouping~, ~filters~, ~sort~, ~widths~ | The chosen view (refs); ~widths~ holds the widths the user gave columns, in CSS pixels, by column key |
 | ~state~, ~setState(state)~ | The same as plain data, to store or to link; restoring drops what the list no longer has |
 | ~groupingFacets~, ~activeGrouping~ | The keys offered for grouping; those forming a level now |
 | ~toggleGrouping(key)~, ~clearGrouping()~ | Add or remove a key; remove them all |
@@ -204,6 +210,7 @@ when the list is created.
 | ~showOnly(group)~ | Add a group's own value as a filter |
 | ~editingFilter~ | The filter being edited in the builder |
 | ~sortBy(key)~, ~directionOf(key)~ | Sort by a column, or reverse; a column's direction |
+| ~setWidths(widths)~, ~resetWidths(keys?)~ | Give columns widths in pixels (other columns keep theirs); give the named columns, or all, back their declared width |
 | ~items~, ~filtered~, ~noMatch~ | All items; the kept ones; the filters keep nothing |
 | ~stated~ | The keys the filters fix |
 | ~visibleColumns~ | The columns not bound to a stated or grouped key |
@@ -250,6 +257,27 @@ grouped, an item otherwise), recomputed after filtering. Any other
 column spans the displayed items. Pass your own scale to ~FacetedBar~
 when the column has a fixed one.
 
+** Column widths
+
+With ~resizable~ on ~FacetedList~, the border after each heading but the
+last carries a handle (~vfl-resize~, a ~separator~ with a spoken name).
+Dragging it moves the border with the pointer: the column on its left
+gains what the one on its right gives, both staying at least
+~MIN_COLUMN_WIDTH~ (24) pixels wide. Left and Right move a focused
+border by 8 pixels, 32 with Shift; a double click or Enter gives both
+columns back their declared width.
+
+A flexible neighbour (an ~fr~ track, such as the first column's
+default ~minmax(0, 1fr)~) stays flexible when no other flexible column
+would remain, and then takes the movement alone: the list keeps filling
+its width. Otherwise it gets a width in pixels too.
+
+The widths are stored in ~list.widths~, in CSS pixels, and travel with
+~state~: store the state (below) to keep them. A column takes its width
+in its full form only; compact, it keeps its compact track. The rule is
+the pure function ~resizeColumns(columns, border, delta)~, over the
+measured ~{ key, width, flexible }~ of the laid-out columns.
+
 ** Storing the view
 
 #+begin_src typescript
@@ -278,6 +306,7 @@ The whole list.
 | ~sticky-toolbar~ | ~false~ | Keep the toolbar and pills visible with the headings |
 | ~menu-teleport~ | | Selector or element to move the filter builder's list to, when an ancestor would clip it. Set the ~--vfl-*~ properties there too |
 | ~row-class~ | | ~(item, row) => classes~: classes for one item's row and for the detail under it, to mark a row (in use, disabled). Set ~--vfl-row-bg~, ~--vfl-row-hover-bg~, ~--vfl-row-open-bg~ and ~--vfl-detail-bg~ on that class to give the row and its detail their own box |
+| ~resizable~ | ~false~ | Let the user resize the columns (see [[*Column widths][Column widths]]) |
 
 Event: ~activate(item, row)~ when a row is clicked or activated with
 Enter.
@@ -324,9 +353,11 @@ Each part takes the model as ~list~ and can be placed on its own.
 
 ~useListLayout(list, elementRef)~ measures an element and returns
 ~{ width, columns, under, template }~: the columns that keep a grid
-track, those moved under the first one, and the ~grid-template-columns~
-value. ~layoutColumns(columns, width)~ is the same rule as a pure
-function. ~headerSpan(columns, showsGroupValue)~ gives the number of
+track (each with its ~track~ and whether it is ~flexible~, an ~fr~
+track), those moved under the first one, and the
+~grid-template-columns~ value. ~layoutColumns(columns, width, widths?)~
+is the same rule as a pure function; a column with a width in ~widths~
+takes it, in pixels, in its full form. ~headerSpan(columns, showsGroupValue)~ gives the number of
 grid tracks a group header takes. ~cellText(column, item)~ and ~groupText(column, value)~ give
 the text of the default cells.
 
@@ -368,7 +399,8 @@ reactivity: ~computeView(definition, items, state, isOpen)~ returns the
 kept items, the stated keys, the grouping levels, the shown columns and
 the rows. Its parts are exported too: ~filterItems~, ~filterStated~,
 ~filterKinds~, ~filterLabel~, ~nextSort~, ~columnScale~, ~groupPathOf~,
-~sanitizeState~, ~checkDefinition~, ~facetValues~, ~searchWords~. The
+~sanitizeState~, ~checkDefinition~, ~facetValues~, ~searchWords~,
+~resizeColumns~. The
 constant ~TEXT_KIND~ is the kind of text filters.
 
 ** Labels
@@ -393,7 +425,7 @@ draws a 1px frame.
 | Property | Fallback | |
 |-
 | ~--vfl-bg~ | ~#fff~ | Colour behind the list: background of the sticky headings and toolbar. *Set it* |
-| ~--vfl-accent~ | ~#4a90e2~ | Sort arrow, focus ring, ticks, bars |
+| ~--vfl-accent~ | ~#4a90e2~ | Sort arrow, focus ring, ticks, bars, a hovered or dragged column-resize handle |
 | ~--vfl-muted~ | ~#8a8f98~ | Secondary text: headings, counts, unpressed keys |
 | ~--vfl-heading-active~ | inherited colour | Heading the list is sorted by, and hovered heading |
 | ~--vfl-control-bg~ | ~rgba(128, 128, 128, 0.16)~ | Control surface: segmented control, filter field, hovered icon |
@@ -422,7 +454,7 @@ draws a 1px frame.
 | ~--vfl-row-control~ | ~1.5rem~ | Size of the icon controls in a group header |
 | ~--vfl-group-weight~ | ~600~ | Weight of a group's name |
 | ~--vfl-static-height~ | ~1.25rem~ | Height of a static group header |
-| ~--vfl-rule~ | ~rgba(128, 128, 128, 0.35)~ | A group header's rule |
+| ~--vfl-rule~ | ~rgba(128, 128, 128, 0.35)~ | A group header's rule, and the line of a column-resize handle |
 | ~--vfl-detail-bg~, ~--vfl-detail-padding~ | grey tint, ~0.5rem 0.75rem~ | The detail under a row |
 | ~--vfl-bar-track~, ~--vfl-bar-fill~, ~--vfl-bar-height~ | grey tint, ~--vfl-accent~, ~0.45rem~ | Bars. Set ~--vfl-bar-fill~ on one bar to colour it |
 | ~--vfl-check-size~, ~--vfl-check-bg~, ~--vfl-check-mark~ | ~1rem~, grey tint, a white check mark | Tick box (~vfl-check~): its size, its unticked background, and the image of its mark. Ticked, it is filled with ~--vfl-accent~ |
